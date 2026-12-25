@@ -1,0 +1,16 @@
+// 語音指揮：系統語音辨識 → 指令。聽到一半就先執行，不等整句講完
+const SR=self.SpeechRecognition||self.webkitSpeechRecognition;export const S={ok:!!SR,on:0,txt:'',err:'',live:0,at:0};
+// 指令 → 詞。前面的詞優先；單字同音字只在短句時採用
+export const DIC=[['bolt','閃電|雷電|電他|電牠|放電|雷擊|打斷|電|雷'],['ult','天罰|大招|絕招|必殺|隕石|全力'],['dome','金身|無敵|結界|護體'],['wall','石牆|城牆|築牆|牆'],['triple','三連|連發|飛鏢|飛彈|追蹤'],['beast','召喚|神龍|飛龍|放龍|龍'],['slow','時間|慢動作|變慢|放慢|慢'],['press','重壓|鎮壓|壓制|壓'],['wind','吹走|吹開|颳風|推開|風|吹'],['ice','冰凍|結冰|凍住|冰|凍'],['heal','補血|回血|治療|回春|恢復|補|治'],['auto','一直打|自動打|繼續打|連續打'],['stop','停止|停手|不要打|別打|停|等等'],['big','大火球|用力打|重擊|蓄力'],['ward','擋住|擋下|防禦|防守|護盾|舉盾|撐住|擋|防|盾'],['dl','閃左|左閃|往左|躲左|左躲'],['dr','閃右|右閃|往右|躲右|右躲'],['dodge','閃開|閃避|躲開|躲避|快閃|閃|躲|避'],['run','快跑|逃跑|跑步|逃|跑|衝'],['mid','中間|中央|第二'],['tl','左邊|第一|左'],['tr','右邊|第三|右'],['tb','打大的|魔王|頭目|大的'],['tn','近的|前面|最近'],['tf','遠的|後面|後排'],['fire','火球|攻擊|開火|打他|打牠|放火|射擊|上啊|打|火|射|殺|攻']];
+const HOM={fire:'大達搭答或夥獲活設社',ward:'檔黨當蕩噹房放方頓',dodge:'山善扇煽散三朵多奪剁',run:'泡炮抱拋包',bolt:'店墊殿點類淚累',ice:'兵賓病並餅洞動東',heal:'不部捕布步制至',wind:'封瘋豐峰蜂催',wall:'強搶嗆',beast:'隆籠弄農',press:'鴨丫押呀',slow:'漫曼蠻滿',ult:'照兆',stop:'挺聽庭'};
+const RX=new RegExp(DIC.map(([k,w])=>`(?<${k}>${w})`).join('|'),'g');
+export function parse(t){t=t.replace(/[\s，。！？、,.!?]/g,'');const o=[];RX.lastIndex=0;let m;while((m=RX.exec(t))){const k=Object.keys(m.groups).find(k=>m.groups[k]),l=o.at(-1);if(l&&l[0]===k&&!['fire','bolt','dodge'].includes(k)){l[1]=m.index+m[0].length;l[2]=m[0]}else o.push([k,m.index+m[0].length,m[0]])}if(!o.length&&t.length&&t.length<=3)for(let i=0;i<t.length;i++)for(const k in HOM)if(HOM[k].includes(t[i])){o.push([k,i+1,t[i]]);break}return o}
+let r=null,cb=()=>{},want=0,used=new Map,tm=null,fails=0;export const onCmd=f=>cb=f;
+export function take(id,raw,fin){const t=raw.replace(/[\s，。！？、,.!?]/g,'');S.txt=t;S.at=performance.now();let u=used.get(id)||0;if(u>t.length)u=t.length;const q=parse(t.slice(u));clearTimeout(tm);let n=q.length;
+ // 句尾剛好是「閃」：可能是「閃電」講到一半，等一下下
+ if(!fin&&n&&/[閃左右打大用一不]$/.test(t)&&q[n-1][1]===t.length-u){const c=q[n-1];if(/^(閃|左|右|打|大的)$/.test(c[2])||c[2]==='用'){n--;tm=setTimeout(()=>take(id,raw,1),c[2]==='打'?130:260)}}
+ for(let i=0;i<n;i++)cb(q[i][0],q[i][2]);if(n)used.set(id,u+q[n-1][1]);return n}
+export function start(){if(!SR)throw Error('這個瀏覽器不支援語音辨識，請改用 Safari 或 Chrome，或用畫面上的按鈕');want=1;S.err='';go()}
+function go(){if(!want||r)return;const q=r=new SR();q.lang='zh-TW';q.continuous=true;q.interimResults=true;q.maxAlternatives=4;used=new Map;const base=Math.random();q.onstart=()=>{S.on=1;S.live=1};q.onresult=e=>{fails=0;for(let i=e.resultIndex;i<e.results.length;i++){const R=e.results[i],id=base+i;let t=R[0].transcript;if(R.isFinal&&!used.get(id)&&!parse(t).length)for(let j=1;j<R.length;j++)if(parse(R[j].transcript).length){t=R[j].transcript;break}take(id,t,R.isFinal)}};
+ q.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){want=0;S.err='沒有允許使用麥克風。到瀏覽器設定允許後再試一次'}else if(e.error==='network'){if(++fails>3){want=0;S.on=0;S.err='語音服務連不上，先用按鈕'}}else if(e.error==='audio-capture'){want=0;S.err='找不到麥克風'}};q.onend=()=>{if(r===q)r=null;S.live=0;if(want)setTimeout(go,fails?700:120);else S.on=0};try{q.start()}catch{r=null;setTimeout(go,500)}}
+export function stop(){want=0;S.on=0;S.live=0;const q=r;r=null;try{q?.abort()}catch{}}
