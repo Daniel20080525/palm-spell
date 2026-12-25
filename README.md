@@ -5,5 +5,6 @@
 - 13 種咒語，加上閃避與奔跑
 - 指揮模式：用講的下指令（打、擋、閃、跑…），語音由瀏覽器或系統的語音服務辨識
 - 手勢辨識用 MediaPipe Hand Landmarker，鏡頭畫面只在本機處理，不上傳
+- 畫面跟著臉移動（可關閉）：MediaPipe BlazeFace，同樣只在本機處理
 - 沒有鏡頭可以改用手指畫符
 - 純靜態網站，不需要建置。three.js（MIT）、PeerJS（MIT）、MediaPipe（Apache-2.0）
