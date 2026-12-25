@@ -1,0 +1,14 @@
+// 連線：一個人開房，其他人用房間代碼加入
+let peer=null,cs=new Map,hc=null;export const cb={};const PRE='palm-spell-';
+const BC=new URLSearchParams(location.search).has('bc');// 測試用：同一台電腦的分頁互連
+const lib=()=>self.Peer?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';s.onload=ok;s.onerror=()=>no(Error('連線元件下載失敗，檢查網路後再試'));document.head.append(s)});
+class BCC{constructor(ch,to,me){Object.assign(this,{ch,to,me,open:true,h:{}})}send(d){this.ch.postMessage({to:this.to,from:this.me,d:JSON.parse(JSON.stringify(d))})}on(k,f){this.h[k]=f}close(){}}
+const accept=c=>{const id='p'+Math.random().toString(36).slice(2,8);cs.set(id,c);c.pid=id;c.seen=performance.now();c.bye=()=>{if(cs.delete(id)){try{c.close()}catch{}cb.left?.(id)}};c.on('data',d=>{c.seen=performance.now();if(d.t!=='hb')cb.data?.(d,id)});c.on('close',c.bye);cb.join?.(id)};
+export async function host(code){close();if(BC){const ch=new BroadcastChannel('pm-'+code),m=new Map;ch.onmessage=e=>{const{to,from,d}=e.data;if(to!=='host')return;let c=m.get(from);if(!c){c=new BCC(ch,from,'host');m.set(from,c);accept(c);if(d.t==='hi0')return}c.h.data?.(d)};return code}
+ await lib();return new Promise((ok,no)=>{peer=new Peer(PRE+code);const to=setTimeout(()=>no(Error('連線伺服器沒有回應，等一下再試')),15000);peer.on('open',()=>{clearTimeout(to);ok(code)});peer.on('error',e=>{clearTimeout(to);no(Error(e.type==='unavailable-id'?'這個代碼有人用了，再按一次':'連線伺服器沒有回應，等一下再試'))});peer.on('disconnected',()=>{try{peer.reconnect()}catch{}});peer.on('connection',c=>c.on('open',()=>accept(c)))})}
+export async function join(code){close();if(BC){const me='c'+Math.random(),ch=new BroadcastChannel('pm-'+code);hc=new BCC(ch,'host',me);ch.onmessage=e=>{if(e.data.to===me){seen=performance.now();if(e.data.d.t!=='hb')cb.data?.(e.data.d)}};seen=performance.now();hc.send({t:'hi0'});return}
+ await lib();return new Promise((ok,no)=>{const e=Error('找不到房間。確認代碼，房主也要開著房間。');peer=new Peer();const to=setTimeout(()=>{close();no(e)},15000);peer.on('error',()=>{clearTimeout(to);no(e)});peer.on('open',()=>{const c=peer.connect(PRE+code,{reliable:true});c.on('open',()=>{clearTimeout(to);hc=c;seen=performance.now();ok()});c.on('data',d=>{seen=performance.now();if(d.t!=='hb')cb.data?.(d)});c.on('close',()=>{if(hc){hc=null;cb.lost?.()}})})})}
+export const all=(d,ex)=>{for(const[i,c]of cs)if(i!==ex&&c.open)c.send(d)};export const to=(id,d)=>cs.get(id)?.send(d);export const up=d=>hc?.open&&hc.send(d);export function close(){hc=null;cs.clear();try{peer?.destroy()}catch{}peer=null}export const n=()=>cs.size;
+
+// 心跳：對方 15 秒沒聲音就當作離線（手機被切到背景或直接關掉時不會通知）
+let seen=0,tk=performance.now();setInterval(()=>{const n=performance.now(),gap=n-tk;tk=n;if(gap>8000){seen=n;for(const c of cs.values())c.seen=n}for(const c of[...cs.values()]){if(n-c.seen>15000)c.bye();else if(c.open)c.send({t:'hb'})}if(hc){if(n-seen>15000){hc=null;cb.lost?.()}else if(hc.open)hc.send({t:'hb'})}},3000);

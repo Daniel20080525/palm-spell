@@ -1,0 +1,9 @@
+export const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),lerp=(a,b,k)=>a+(b-a)*k,rnd=(a,b)=>a+Math.random()*(b-a),sm=(a,b,v)=>{const k=clamp((v-a)/(b-a),0,1);return k*k*(3-2*k)},pick=a=>a[Math.random()*a.length|0];
+export const LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{return null}};
+export const cfg={q:-1,vol:1,sens:1,cam:1,mb:1,dof:1,name:'',diff:1,un:1,best:{},learnt:0};try{Object.assign(cfg,JSON.parse(LS('pm-cfg')||'{}'))}catch{}export const save=()=>LS('pm-cfg',JSON.stringify(cfg));
+// 咒語：手型、法力、顏色
+export const SP={fire:{n:'火球',h:'open',c:0xff7a24,m:14,d:'張開手掌，往鏡頭推',t:'往目標一劃'},ward:{n:'護盾',h:'fist',c:0xffd27a,m:0,d:'握拳，放開就收',t:'按住不動'},bolt:{n:'閃電',h:'pinch',c:0x9fc4ff,m:18,d:'拇指食指捏住，再放開',t:'畫一個 N 或 Z'},ice:{n:'冰陣',h:'point',c:0x6fe4ff,m:30,d:'伸出食指畫一個圈',t:'畫一個圈'},heal:{n:'回春',h:'vee',c:0x8dff9a,m:40,d:'比耶，停一下',t:'畫一個 V'},ult:{n:'天罰',h:'two',c:0xff4a3a,m:0,d:'雙手一起張開舉著',t:'兩指按住'}};
+export const SK=Object.keys(SP);
+export const G={phase:'title',mode:'',t:0,T:0,ch:0,P:{x:0,y:0,z:0,hp:100,mx:100,mana:100,ult:0,ward:0,wT:9,stun:0,frost:0,hurt:0},M:{},foes:[],shots:[],aim:{x:.5,y:.45},shake:0,flash:0,slow:0};
+export const mods=()=>({fire:1,fr:1,burn:0,chain:1,bolt:1,ice:1,regen:1,parry:.35,wc:1,heal:1,ult:1,cd:1});
+export const UPS=[['fire','赤焰','火球傷害 +30%',m=>m.fire*=1.3],['fr','燎原','火球爆炸範圍 +40%，會燒更久',m=>{m.fr*=1.4;m.burn+=4}],['bolt','驚雷','閃電傷害 +30%',m=>m.bolt*=1.3],['chain','連環電','閃電多跳兩個敵人',m=>m.chain+=2],['ice','寒獄','冰凍時間 +50%',m=>m.ice*=1.5],['regen','靈脈','法力回復 +35%',m=>m.regen*=1.35],['parry','心眼','完美格擋的時間變長',m=>m.parry+=.18],['wc','金鐘','護盾消耗減半',m=>m.wc*=.5],['heal','青囊','回春多補 50%',m=>m.heal*=1.5],['ult','天命','天罰集氣快 40%',m=>m.ult*=1.4],['hp','固本','生命上限 +30 並補滿',(m,P)=>{P.mx+=30;P.hp=P.mx}]];

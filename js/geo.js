@@ -1,0 +1,17 @@
+// 合併式幾何：全部用頂點色，平面打光的玩具感
+import*as T from'./three.module.min.js';import{toy,ground,ML}from'./mats.js';
+const c=new T.Color(),M=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),a=new T.Vector3(),b=new T.Vector3(),v=new T.Vector3(),n=new T.Vector3(),NM=new T.Matrix3();
+const S={box:new T.BoxGeometry(1,1,1),cyl:new T.CylinderGeometry(.5,.5,1,24),cyl6:new T.CylinderGeometry(.5,.5,1,7),cone:new T.ConeGeometry(.5,1,24),cone6:new T.ConeGeometry(.5,1,7),sph:new T.SphereGeometry(.5,24,16),ball:new T.IcosahedronGeometry(.5,2),rock:new T.IcosahedronGeometry(.5,0),tor:new T.TorusGeometry(.5,.12,10,28),cap:new T.CapsuleGeometry(.5,1,8,20),half:new T.SphereGeometry(.5,24,10,0,6.2832,0,1.5708),wed:null};
+{const g=new T.BufferGeometry(),p=[],t=(...x)=>p.push(...x.flat());const A=[-.5,-.5,-.5],B=[.5,-.5,-.5],C=[.5,-.5,.5],D=[-.5,-.5,.5],E=[.5,.5,.5],F=[-.5,.5,.5];t(A,F,E,A,E,B);t(D,C,E,D,E,F);t(A,D,F);t(B,E,C);t(A,B,C,A,C,D);g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.computeVertexNormals();S.wed=g}
+for(const k in S){const g=S[k].index?S[k].toNonIndexed():S[k];if(k==='rock')g.computeVertexNormals();S[k]={p:g.attributes.position.array,n:g.attributes.normal.array}}
+// 依形狀、大小、顏色決定材質
+export const GLW=new Set();const SKN=new Set([0xffd9b8,0xf0b98a,0xb97a4e,0x7d4d30,0xf0c89a]),MC=new Map(),hsl={};
+const matOf=(k,h,mx,mn)=>{const key=k+h+'_'+(mx>2.4?2:mx>.9?1:0)+(mn<.1?1:0);let r=MC.get(key);if(r!==undefined)return r;c.setHex(h).getHSL(hsl,T.SRGBColorSpace);const{h:H,s:S,l:L}=hsl,H6=H*360,rd=['sph','cap','half','ball','tor'].includes(k);
+ if(SKN.has(h))r=32;else if([0xffd23a,0xffe27a,0xffd060].includes(h))r=mx>2.4?ML.paint:30;else if(h===0xc070ff||GLW.has(h))r=33;else if(L<.13)r=31;else if(H6>70&&H6<165&&S>.22&&(rd||k==='cone6'||k==='box'&&mn<.14&&mx>1))r=ML.grass;else if(H6>16&&H6<46&&S>.18&&S<.82&&L<.84&&(k==='box'||k==='cyl'||k==='cyl6'||k==='wed'))r=ML.wood;else if(S<.17&&L<.62)r=k==='rock'||k==='ball'?ML.rock:mx>2.4?ML.concrete:ML.metal;else if(mx>2.4)r=k==='rock'?ML.rock:ML.plaster;else if(k==='cap'||k==='half'||rd&&mx>.3&&S<.75&&L<.85)r=ML.fabric;else r=S>.45||L>.85?31:ML.paint;MC.set(key,r);return r};
+export class Geo{constructor(){this.p=[];this.n=[];this.c=[];this.mi=[];this.m=null;this.M=undefined}
+ add(k,x,y,z,sx,sy,sz,col,rx=0,ry=0,rz=0,sh=0){M.compose(a.set(x,y,z),q.setFromEuler(e.set(rx,ry,rz)),b.set(sx,sy,sz));if(this.m)M.premultiply(this.m);NM.getNormalMatrix(M);const mt=this.M??matOf(k,col,Math.max(sx,sy,sz),Math.min(sx,sy,sz));c.setHex(col);const g=S[k];for(let i=0;i<g.p.length;i+=3){v.set(g.p[i],g.p[i+1],g.p[i+2]);const f=sh?1-sh*(.5-v.y):1;v.applyMatrix4(M);n.set(g.n[i],g.n[i+1],g.n[i+2]).applyMatrix3(NM).normalize();this.p.push(v.x,v.y,v.z);this.n.push(n.x,n.y,n.z);this.c.push(c.r*f,c.g*f,c.b*f);this.mi.push(mt)}return this}
+ box(x,y,z,w,h,d,col,sh=0){return this.add('box',x,y+h/2,z,w,h,d,col,0,0,0,sh)}
+ build(){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(this.p,3));g.setAttribute('normal',new T.Float32BufferAttribute(this.n,3));g.setAttribute('color',new T.Float32BufferAttribute(this.c,3));g.setAttribute('mi',new T.Float32BufferAttribute(this.mi,1));g.computeBoundingSphere();return g}}
+export const toon=toy;export{ground};export const glowM=new T.MeshBasicMaterial({vertexColors:true});glowM.color.setScalar(2.4);
+export const mesh=(g,m=toon,cs=1,rs=1)=>{const o=new T.Mesh(g instanceof Geo?g.build():g,m);o.castShadow=!!cs;o.receiveShadow=!!rs;return o};
+export{T};
